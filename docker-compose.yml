@@ -1,0 +1,83 @@
+# AI-Powered NIDS — full stack (Phase 7).
+#
+#   ids-core      Flask detection engine (XGBoost)   internal only
+#   ids-api       Micronaut API + WebSocket           host :8080
+#   ids-frontend  nginx static dashboard              host :8000
+#
+# Startup order is enforced with healthchecks + depends_on/service_healthy:
+#   ids-core (healthy) -> ids-api (healthy) -> ids-frontend
+#
+# Bring up:   docker compose up --build
+# Tear down:  docker compose down
+name: nids
+
+services:
+  ids-core:
+    build: ./core
+    image: nids-ids-core
+    container_name: ids-core
+    environment:
+      MODEL_TYPE: xgboost
+    # No host port: the engine is reachable only by ids-api on the internal
+    # bridge (http://ids-core:5000) — it is never exposed publicly.
+    networks:
+      - nids-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1g
+
+  ids-api:
+    build: ./api
+    image: nids-ids-api
+    container_name: ids-api
+    environment:
+      # Endpoint of the Flask engine — passed in, never hardcoded. The API
+      # reads this via micronaut.http.services.detection.url.
+      DETECTION_ENGINE_URL: http://ids-core:5000
+    ports:
+      - "8080:8080"
+    depends_on:
+      ids-core:
+        condition: service_healthy
+    networks:
+      - nids-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/stats"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512m
+
+  ids-frontend:
+    build: ./frontend
+    image: nids-ids-frontend
+    container_name: ids-frontend
+    ports:
+      - "8000:80"
+    depends_on:
+      ids-api:
+        condition: service_healthy
+    networks:
+      - nids-network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128m
+
+networks:
+  nids-network:
+    driver: bridge

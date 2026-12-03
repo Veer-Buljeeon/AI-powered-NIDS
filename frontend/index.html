@@ -3,62 +3,112 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI-NIDS Dashboard</title>
+<title>NIDS Console</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-<!-- Zone 1: header status -->
-<header>
-  <div>
-    <h1>AI-Powered <span>NIDS</span></h1>
-    <div class="sub">Live network intrusion monitoring</div>
+<!-- Zone 1: command bar -->
+<header class="cmdbar">
+  <div class="brand">
+    <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2 4 5v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V5l-8-3z"/>
+      <path d="m8.5 12 2.2 2.2L15.5 9.5"/>
+    </svg>
+    <div>
+      <h1>AI-Powered <span>NIDS</span></h1>
+      <p class="tagline">network intrusion detection &middot; live</p>
+    </div>
   </div>
-  <div class="pills">
+  <div class="status">
     <span id="api-status" class="pill">API: checking&hellip;</span>
     <span id="ws-status" class="pill">Live feed: connecting&hellip;</span>
   </div>
 </header>
 
 <main>
-  <!-- Zone 2: stats summary -->
-  <section class="stats-grid">
-    <div class="card"><div class="label">Total alerts</div><div class="value" id="stat-total">0</div></div>
-    <div class="card high"><div class="label">High</div><div class="value" id="stat-high">0</div></div>
-    <div class="card medium"><div class="label">Medium</div><div class="value" id="stat-medium">0</div></div>
-    <div class="card benign"><div class="label">Benign</div><div class="value" id="stat-benign">0</div></div>
-    <div class="card"><div class="label">Last alert</div><div class="value small" id="stat-last">&mdash;</div></div>
+  <!-- Zone 2: KPI instrument strip -->
+  <section class="kpis" aria-label="Alert summary">
+    <div class="kpi">
+      <span class="kpi-label">total alerts</span>
+      <span class="kpi-val" id="stat-total">0</span>
+    </div>
+    <div class="kpi high">
+      <span class="kpi-label"><i class="dot high"></i>high</span>
+      <span class="kpi-val" id="stat-high">0</span>
+    </div>
+    <div class="kpi medium">
+      <span class="kpi-label"><i class="dot medium"></i>medium</span>
+      <span class="kpi-val" id="stat-medium">0</span>
+    </div>
+    <div class="kpi benign">
+      <span class="kpi-label"><i class="dot benign"></i>benign</span>
+      <span class="kpi-val" id="stat-benign">0</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">last alert</span>
+      <span class="kpi-val sm" id="stat-last">&mdash;</span>
+    </div>
   </section>
 
   <!-- Zone 3: charts -->
-  <section class="charts-grid">
+  <section class="charts">
     <div class="panel">
-      <h2>Alerts by severity</h2>
+      <div class="panel-head">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        <h2>By severity</h2>
+        <span class="kicker">share</span>
+      </div>
       <div class="chart-wrap"><canvas id="chart-severity"></canvas></div>
     </div>
     <div class="panel">
-      <h2>Alerts by class</h2>
+      <div class="panel-head">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="9"/><line x1="3" y1="20" x2="21" y2="20"/></svg>
+        <h2>By class</h2>
+        <span class="kicker">count</span>
+      </div>
       <div class="chart-wrap tall"><canvas id="chart-class"></canvas></div>
     </div>
     <div class="panel">
-      <h2>Alerts over time</h2>
+      <div class="panel-head">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <h2>Over time</h2>
+        <span class="kicker">per min</span>
+      </div>
       <div class="chart-wrap"><canvas id="chart-time"></canvas></div>
     </div>
   </section>
 
-  <!-- Zone 4: live alert feed -->
-  <section class="panel">
-    <h2>Live alert feed</h2>
-    <div id="feed" class="feed"></div>
+  <!-- Zone 4: live alert feed (centrepiece) -->
+  <section class="panel feed-panel">
+    <div class="panel-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <h2>Live feed</h2>
+      <span class="live">streaming</span>
+    </div>
+    <div id="feed" class="feed log" aria-live="polite"></div>
   </section>
 
   <section class="panel">
-    <h2>Alert history</h2>
-    <table class="history">
-      <thead><tr><th>Time</th><th>Severity</th><th>Class</th><th>Confidence</th><th>Source IP</th><th>Dest port</th></tr></thead>
-      <tbody id="history-body"></tbody>
-    </table>
+    <div class="panel-head">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <h2>Alert history</h2>
+      <span class="kicker">recent</span>
+    </div>
+    <div class="table-wrap">
+      <table class="history">
+        <thead><tr><th>Time</th><th>Severity</th><th>Class</th><th>Conf</th><th>Source IP</th><th>Dst</th></tr></thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </div>
   </section>
+
+  <footer class="meta">
+    <span>nids&middot;console</span>
+    <span>api :8080</span>
+    <span>ws /alerts/live</span>
+    <span>stats poll 5s</span>
+  </footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>

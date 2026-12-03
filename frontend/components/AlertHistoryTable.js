@@ -1,5 +1,7 @@
 /* AlertHistoryTable - fuller tabular log of alerts (full timestamps).
-   Subscribes to WebSocketClient and is seeded from GET /alerts on load. */
+   Subscribes to WebSocketClient and is seeded from GET /alerts on load.
+   Monospace cells; severity shown as a colour dot plus its text label (meaning
+   never carried by colour alone). */
 class AlertHistoryTable {
   constructor(tbodyEl, { pageSize = 20, keep = 200 } = {}) {
     this.tbody = tbodyEl;
@@ -11,11 +13,12 @@ class AlertHistoryTable {
   _tr(a) {
     const colour = severityColor(a.severity).dot;
     const conf = a.confidence != null ? (a.confidence * 100).toFixed(1) + "%" : "";
+    const time = a.timestamp ? new Date(a.timestamp).toLocaleString([], { hour12: false }) : "";
     const tr = document.createElement("tr");
     tr.innerHTML =
-      `<td>${a.timestamp ? new Date(a.timestamp).toLocaleString() : ""}</td>` +
-      `<td><span style="color:${colour}">●</span> ${cleanLabel(a.severity)}</td>` +
-      `<td>${cleanLabel(a.classLabel)}</td>` +
+      `<td>${time}</td>` +
+      `<td><span class="sev-cell"><i class="dot" style="background:${colour}"></i>${cleanLabel(a.severity)}</span></td>` +
+      `<td class="cls">${cleanLabel(a.classLabel)}</td>` +
       `<td>${conf}</td>` +
       `<td>${cleanLabel(a.sourceIp) || "—"}</td>` +
       `<td>${a.destinationPort == null ? "—" : a.destinationPort}</td>`;

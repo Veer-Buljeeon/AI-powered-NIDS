@@ -1,0 +1,6 @@
+# The Maven build stage rebuilds target/ from source, so never ship the local
+# build output or IDE files into the build context.
+target/
+*.iml
+.idea/
+.mvn/

@@ -1,0 +1,16 @@
+# Keep the Docker build context small. The core/ folder contains a multi-GB
+# virtualenv, the ~884 MB raw dataset and the large non-deployed models, none
+# of which belong in the image (the Dockerfile copies only detection/ and the
+# small XGBoost inference artifacts).
+.venv/
+**/__pycache__/
+*.pyc
+*.log
+
+# Dataset (git-ignored too) — never needed at inference time.
+data/
+
+# Large model artifacts this container does not load.
+models/random_forest_model.pkl
+models/lstm_model/
+models/preprocessed/
